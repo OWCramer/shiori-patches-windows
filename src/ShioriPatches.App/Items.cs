@@ -154,3 +154,16 @@ public sealed class GameTile(InstalledGame game, int listed, int installed)
 
     public GameTile WithInstalled(int count) => new(Game, Listed, count);
 }
+
+/// <summary>A game in Discover: listed, not installed.</summary>
+public sealed class DiscoverTile(uint appId, string name, int patches, string updated)
+{
+    public uint AppId { get; } = appId;
+    public string Name { get; } = name;
+    public int Patches { get; } = patches;
+    /// <summary>The list's date for the game (yyyy-mm-dd), which sorts as text.</summary>
+    public string Updated { get; } = updated;
+    public string Counts => Format.Count(Patches, "patch", "patches");
+
+    public Microsoft.UI.Xaml.Media.ImageSource Portrait => field ??= Art.Image(AppId, ArtKind.Portrait, decodeWidth: 300);
+}

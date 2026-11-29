@@ -1,6 +1,6 @@
 # Shiori Patches for Windows
 
-A Windows app that installs patches for your Steam visual novels from the [Shiori patch list](https://github.com/OWCramer/shiori-patches): 18+ restorations, translations, updates and fixes, matched to the games Steam has installed by app ID. It reads the same list as Shiori on iOS and the [Steam Deck plugin](https://github.com/OWCramer/shiori-patches-deck).
+A Windows app that installs patches for your Steam visual novels from the [Shiori patch list](https://github.com/OWCramer/shiori-patches): 18+ restorations, translations, updates and fixes, matched to the games Steam has installed by app ID. It reads the same list as Shiori on iOS and the [Steam Deck plugin](https://github.com/OWCramer/shiori-patches-deck). **Discover** browses the rest of the list: the games with patches that you haven't installed, each with its patches and a link to its Steam store page.
 
 ## Installing
 

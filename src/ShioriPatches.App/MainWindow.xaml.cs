@@ -13,9 +13,14 @@ namespace ShioriPatches.App;
 public sealed partial class MainWindow : Window
 {
     private List<GameTile> _games = [];
+    private List<DiscoverTile> _discoverGames = [];
     private readonly NavigationViewItem _home = new()
     {
         Content = "Library", Tag = "home", Icon = new FontIcon { Glyph = "\uE8F1" },
+    };
+    private readonly NavigationViewItem _discover = new()
+    {
+        Content = "Discover", Tag = "discover", Icon = new FontIcon { Glyph = "\uE774" },
     };
 
     public MainWindow()
@@ -122,8 +127,14 @@ public sealed partial class MainWindow : Window
             .Where(g => g.Listed > 0 || g.Installed > 0)
             .OrderBy(g => g.Game.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+        _discoverGames = index.Where(kv => !installed.ContainsKey(kv.Key))
+            .Select(kv => new DiscoverTile(kv.Key, kv.Value.Title, kv.Value.Patches, kv.Value.Updated))
+            .ToList();
         Fill();
-        if (_games.Count == 0)
+        if (ContentFrame.Content is DiscoverPage discover) discover.Show(DiscoverArgs());
+        if (ContentFrame.Content is DiscoverPage || ShowingDiscoverGame)
+            EmptyState.Visibility = Visibility.Collapsed;
+        else if (_games.Count == 0)
             ShowEmpty(index.Count == 0 ? "Patch List Unavailable" : "No Games with Patches",
                 index.Count == 0 ? "Check the internet connection, then Refresh." : "None of the games installed in Steam have patches in the list.", loading: false);
         else if (ContentFrame.Content is HomePage home)
@@ -138,6 +149,8 @@ public sealed partial class MainWindow : Window
             var at = Array.IndexOf(args, "--game");
             if (at >= 0 && at + 1 < args.Length && uint.TryParse(args[at + 1], out var appId) && Item(appId) is { } item)
                 Nav.SelectedItem = item;
+            else if (args.Contains("--discover"))
+                Nav.SelectedItem = _discover;
             else
                 Nav.SelectedItem = _home;
         }
@@ -150,6 +163,27 @@ public sealed partial class MainWindow : Window
         if (Item(appId) is { } item) Nav.SelectedItem = item;
     });
 
+    private DiscoverPage.Args DiscoverArgs() => new(_discoverGames, appId =>
+    {
+        // Installed since the list was read: its own page in the sidebar.
+        if (Item(appId) is { } item) { Nav.SelectedItem = item; return; }
+        ContentFrame.Navigate(typeof(GamePage), appId, new DrillInNavigationTransitionInfo());
+        Nav.IsBackEnabled = true;
+    });
+
+    /// <summary>A game's page opened from Discover (the page under it).</summary>
+    private bool ShowingDiscoverGame => ContentFrame.Content is GamePage && ContentFrame.BackStack.Count > 0 &&
+        ContentFrame.BackStack[^1].SourcePageType == typeof(DiscoverPage);
+
+    private void OnBackRequested(NavigationView sender, NavigationViewBackRequestedEventArgs args) => BackToDiscover();
+
+    private void BackToDiscover()
+    {
+        if (ShowingDiscoverGame) ContentFrame.GoBack();
+        else ContentFrame.Navigate(typeof(DiscoverPage), DiscoverArgs(), new EntranceNavigationTransitionInfo());
+        Nav.IsBackEnabled = false;
+    }
+
     private NavigationViewItem? Item(uint appId) =>
         Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => Equals(i.Tag, appId));
 
@@ -159,6 +193,7 @@ public sealed partial class MainWindow : Window
         var query = Search.Text.Trim();
         Nav.MenuItems.Clear();
         Nav.MenuItems.Add(_home);
+        Nav.MenuItems.Add(_discover);
         Nav.MenuItems.Add(new NavigationViewItemHeader { Content = "Games" });
         foreach (var tile in _games.Where(g => query.Length == 0 || g.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)))
         {
@@ -168,6 +203,7 @@ public sealed partial class MainWindow : Window
             if (Equals(item.Tag, selected)) Nav.SelectedItem = item;
         }
         if (Equals(selected, "home")) Nav.SelectedItem = _home;
+        if (Equals(selected, "discover")) Nav.SelectedItem = _discover;
     }
 
     /// <summary>A sidebar row: the game's capsule art, its name, and its patch counts.</summary>
@@ -218,6 +254,16 @@ public sealed partial class MainWindow : Window
 
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        if (args.SelectedItem is NavigationViewItem { Tag: "discover" })
+        {
+            // The sidebar refilling (a search, a refresh) reselects Discover: stay on its game.
+            if (ContentFrame.Content is DiscoverPage) return;
+            if (ShowingDiscoverGame) { Nav.IsBackEnabled = true; return; }
+            EmptyState.Visibility = Visibility.Collapsed;
+            ContentFrame.Navigate(typeof(DiscoverPage), DiscoverArgs(), new EntranceNavigationTransitionInfo());
+            return;
+        }
+        Nav.IsBackEnabled = false;
         if (args.SelectedItem is NavigationViewItem { Tag: "home" })
         {
             if (ContentFrame.Content is HomePage) return;
@@ -233,6 +279,8 @@ public sealed partial class MainWindow : Window
 
     private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
+        // Discover is already selected while one of its games is open.
+        if (args.InvokedItemContainer?.Tag as string == "discover" && ContentFrame.Content is GamePage) BackToDiscover();
         if (args.InvokedItemContainer?.Tag as string == "refresh")
         {
             _ = LoadAsync(force: true);

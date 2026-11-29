@@ -47,7 +47,10 @@ public sealed partial class GamePage : Page
         ShowArt(name);
         FolderText.Text = _game?.InstallPath ?? "";
         FolderLink.Visibility = _game is null ? Visibility.Collapsed : Visibility.Visible;
-        PlayButton.IsEnabled = _game is { FullyInstalled: true };
+        // Not installed: Steam's store page, to buy or install it.
+        PlayText.Text = _game is null ? "Store Page" : "Play";
+        PlayIcon.Glyph = _game is null ? "\uE719" : "\uE768";
+        PlayButton.IsEnabled = _game is null || _game.FullyInstalled;
 
         List<InstalledPatch> records = _game is null ? [] : await Task.Run(() => Installer.Load(_game));
         var listedIds = (listed?.Patches ?? []).Select(p => p.Id).ToHashSet();
@@ -181,7 +184,8 @@ public sealed partial class GamePage : Page
 
     private void OnOpenSource(object sender, RoutedEventArgs e) => AppState.Open(Item<PatchItem>(sender).Patch.Source.Page);
 
-    private void OnPlay(object sender, RoutedEventArgs e) => AppState.Open($"steam://rungameid/{AppId}");
+    private void OnPlay(object sender, RoutedEventArgs e) =>
+        AppState.Open(_game is null ? $"steam://store/{AppId}" : $"steam://rungameid/{AppId}");
 
     private void OnOpenSteam(object sender, RoutedEventArgs e) => AppState.Open($"steam://nav/games/details/{AppId}");
 
