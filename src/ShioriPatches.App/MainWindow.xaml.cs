@@ -12,9 +12,11 @@ namespace ShioriPatches.App;
 /// <summary>The installed games that have patches (or patches installed), and the selected game's page.</summary>
 public sealed partial class MainWindow : Window
 {
-    private sealed record GameEntry(InstalledGame Game, int Listed, int Installed);
-
-    private List<GameEntry> _games = [];
+    private List<GameTile> _games = [];
+    private readonly NavigationViewItem _home = new()
+    {
+        Content = "Library", Tag = "home", Icon = new FontIcon { Glyph = "\uE8F1" },
+    };
 
     public MainWindow()
     {
@@ -48,7 +50,7 @@ public sealed partial class MainWindow : Window
         }
 
         _games = installed.Values
-            .Select(g => new GameEntry(g, index.TryGetValue(g.AppId, out var entry) ? entry.Patches : 0, Installer.Load(g).Count))
+            .Select(g => new GameTile(g, index.TryGetValue(g.AppId, out var entry) ? entry.Patches : 0, Installer.Load(g).Count))
             .Where(g => g.Listed > 0 || g.Installed > 0)
             .OrderBy(g => g.Game.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -56,39 +58,84 @@ public sealed partial class MainWindow : Window
         if (_games.Count == 0)
             ShowEmpty(index.Count == 0 ? "Patch List Unavailable" : "No Games with Patches",
                 index.Count == 0 ? "Check the internet connection, then Refresh." : "None of the games installed in Steam have patches in the list.", loading: false);
+        else if (ContentFrame.Content is HomePage home)
+        {
+            EmptyState.Visibility = Visibility.Collapsed;
+            home.Show(HomeArgs());
+        }
         else if (ContentFrame.Content is null)
-            ShowEmpty("Select a Game", null, loading: false);
-
-        // `--game <appid>` opens a game's page at launch (used by the build's screenshot check).
-        var args = Environment.GetCommandLineArgs();
-        var at = Array.IndexOf(args, "--game");
-        if (at >= 0 && at + 1 < args.Length && uint.TryParse(args[at + 1], out var appId) &&
-            Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => Equals(i.Tag, appId)) is { } item)
-            Nav.SelectedItem = item;
+        {
+            // `--game <appid>` opens a game's page at launch (the build's screenshot check uses it).
+            var args = Environment.GetCommandLineArgs();
+            var at = Array.IndexOf(args, "--game");
+            if (at >= 0 && at + 1 < args.Length && uint.TryParse(args[at + 1], out var appId) && Item(appId) is { } item)
+                Nav.SelectedItem = item;
+            else
+                Nav.SelectedItem = _home;
+        }
+        else
+            EmptyState.Visibility = Visibility.Collapsed;
     }
+
+    private HomePage.Args HomeArgs() => new(_games, appId =>
+    {
+        if (Item(appId) is { } item) Nav.SelectedItem = item;
+    });
+
+    private NavigationViewItem? Item(uint appId) =>
+        Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => Equals(i.Tag, appId));
 
     private void Fill()
     {
         var selected = (Nav.SelectedItem as NavigationViewItem)?.Tag;
         var query = Search.Text.Trim();
         Nav.MenuItems.Clear();
-        foreach (var entry in _games.Where(g => query.Length == 0 || g.Game.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)))
+        Nav.MenuItems.Add(_home);
+        Nav.MenuItems.Add(new NavigationViewItemHeader { Content = "Games" });
+        foreach (var tile in _games.Where(g => query.Length == 0 || g.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)))
         {
-            var item = new NavigationViewItem { Content = entry.Game.Name, Tag = entry.Game.AppId };
-            ToolTipService.SetToolTip(item, entry.Game.Name);
-            if (entry.Installed > 0)
-                item.InfoBadge = new InfoBadge { Value = entry.Installed };
+            var item = new NavigationViewItem { Content = GameRow(tile), Tag = tile.AppId, Height = 52 };
+            ToolTipService.SetToolTip(item, tile.Name);
             Nav.MenuItems.Add(item);
             if (Equals(item.Tag, selected)) Nav.SelectedItem = item;
         }
+        if (Equals(selected, "home")) Nav.SelectedItem = _home;
+    }
+
+    /// <summary>A sidebar row: the game's capsule art, its name, and its patch counts.</summary>
+    private static Grid GameRow(GameTile tile)
+    {
+        var row = new Grid { ColumnSpacing = 12, Margin = new Thickness(-6, 0, 0, 0) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.Children.Add(new Border
+        {
+            Width = 72, Height = 34, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
+            Background = new Microsoft.UI.Xaml.Media.ImageBrush { ImageSource = tile.Capsule, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill },
+            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            BorderThickness = new Thickness(1),
+        });
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = tile.Name, TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock
+        {
+            Text = tile.Counts,
+            Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
+        return row;
     }
 
     private void UpdateCounts(uint appId)
     {
         var index = _games.FindIndex(g => g.Game.AppId == appId);
         if (index < 0) return;
-        _games[index] = _games[index] with { Installed = Installer.Load(_games[index].Game).Count };
+        _games[index] = _games[index].WithInstalled(Installer.Load(_games[index].Game).Count);
         Fill();
+        if (ContentFrame.Content is HomePage home) home.Show(HomeArgs());
     }
 
     private void ShowEmpty(string title, string? detail, bool loading)
@@ -103,6 +150,13 @@ public sealed partial class MainWindow : Window
 
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        if (args.SelectedItem is NavigationViewItem { Tag: "home" })
+        {
+            if (ContentFrame.Content is HomePage) return;
+            EmptyState.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (_games.Count > 0) ContentFrame.Navigate(typeof(HomePage), HomeArgs(), new EntranceNavigationTransitionInfo());
+            return;
+        }
         if (args.SelectedItem is not NavigationViewItem { Tag: uint appId }) return;
         if (ContentFrame.Content is GamePage page && page.AppId == appId) return;
         EmptyState.Visibility = Visibility.Collapsed;

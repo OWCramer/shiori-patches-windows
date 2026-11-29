@@ -30,6 +30,8 @@ public sealed class PatchItem : Observable
     public Patch Patch { get; }
     public string Name => Patch.Name;
     public string Summary => Format.Summary(Patch);
+    public string KindGlyph => Format.KindGlyph(Patch.Kind);
+    public string KindName => Format.KindName(Patch.Kind);
     public string Notes { get; set => Set(ref field, value); } = "";
     public Visibility NotesVisibility { get; set => Set(ref field, value); } = Visibility.Collapsed;
 
@@ -68,6 +70,9 @@ public sealed class InstalledItem(InstalledPatch record, PatchHealth health, boo
         : health.UpdatedSince
             ? "The game was updated since"
             : string.Join(" · ", new[] { Record.Version, Record.InstalledAt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) }.Where(s => !string.IsNullOrEmpty(s)));
+    public string StatusGlyph => health.ReplacedFiles > 0 || health.UpdatedSince ? "\uE7BA" : "\uE73E";
+    public Microsoft.UI.Xaml.Media.Brush StatusBrush => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
+        health.ReplacedFiles > 0 || health.UpdatedSince ? "SystemFillColorCautionBrush" : "SystemFillColorSuccessBrush"];
     public Visibility ReinstallVisibility => (health.ReplacedFiles > 0 || health.UpdatedSince) && listed ? Visibility.Visible : Visibility.Collapsed;
     public bool CanAct { get; set => Set(ref field, value); } = true;
 }
@@ -79,6 +84,21 @@ public static class Format
         ["adult"] = "18+ Restoration", ["translation"] = "Translation", ["update"] = "Update",
         ["restoration"] = "Restoration", ["voice"] = "Voices", ["other"] = "Patch",
     };
+
+    public static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
+
+    /// <summary>The Segoe Fluent Icons glyph for a patch's kind.</summary>
+    public static string KindGlyph(string kind) => kind switch
+    {
+        "translation" => "\uF2B7",
+        "adult" => "\uEB51",
+        "update" => "\uE895",
+        "restoration" => "\uE81C",
+        "voice" => "\uE767",
+        _ => "\uE7B8",
+    };
+
+    public static string KindName(string kind) => Kinds.GetValueOrDefault(kind, "Patch");
 
     public static string Bytes(long? n)
     {
@@ -92,7 +112,7 @@ public static class Format
 
     public static string Summary(Patch patch)
     {
-        var parts = new List<string> { Kinds.GetValueOrDefault(patch.Kind, "Patch"), patch.Official ? $"Official · {patch.By}" : patch.By };
+        var parts = new List<string> { patch.Official ? $"Official · {patch.By}" : patch.By };
         if (Bytes(patch.TotalSize) is { Length: > 0 } size) parts.Add(size);
         if (patch.Kind == "translation" && patch.Languages.Count > 0)
             parts.Add(string.Join(", ", patch.Languages.Select(Language)));
@@ -115,4 +135,22 @@ public static class Format
         JobState.RunningInstaller r => (null, $"Running {r.Name}"),
         _ => (null, ""),
     };
+}
+
+/// <summary>A game in the sidebar and the library grid.</summary>
+public sealed class GameTile(InstalledGame game, int listed, int installed)
+{
+    public InstalledGame Game { get; } = game;
+    public uint AppId => Game.AppId;
+    public string Name => Game.Name;
+    public int Listed { get; } = listed;
+    public int Installed { get; } = installed;
+    public string Counts => Installed > 0
+        ? $"{Format.Count(Listed, "patch", "patches")} · {Installed} installed"
+        : Format.Count(Listed, "patch", "patches");
+
+    public Microsoft.UI.Xaml.Media.ImageSource Portrait => field ??= Art.Image(AppId, ArtKind.Portrait, decodeWidth: 300);
+    public Microsoft.UI.Xaml.Media.ImageSource Capsule => field ??= Art.Image(AppId, ArtKind.Capsule, decodeWidth: 160);
+
+    public GameTile WithInstalled(int count) => new(Game, Listed, count);
 }

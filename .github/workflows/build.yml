@@ -1,7 +1,7 @@
 name: Build
 
-# Every push: core tests on Windows, and the app built self-contained for x64 and ARM64.
-# A v* tag also publishes ShioriPatches-win-x64.zip and ShioriPatches-win-arm64.zip.
+# Every push: core tests on Windows, and the app built self-contained for x64 and ARM64, as
+# installers (ShioriPatches-Setup-<arch>.exe) and portable zips. A v* tag publishes them.
 on:
   push:
     branches: [main]
@@ -31,6 +31,20 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             Compress-Archive -Path "out/$arch/*" -DestinationPath "ShioriPatches-win-$arch.zip"
           }
+      - name: Installers
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $version = ([xml](Get-Content src/ShioriPatches.App/ShioriPatches.App.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          foreach ($arch in @("x64", "arm64")) {
+            & $iscc /Q "/DArch=$arch" "/DVersion=$version" "/DSource=$PWD\out\$arch" installer/ShioriPatches.iss
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Move-Item dist/*.exe .
       - name: Smoke test
         # A made-up Steam library with two listed games; the app must start, open a game's page
         # and stay up. The screenshot shows how it looks.
@@ -46,31 +60,42 @@ jobs:
           }
           New-Item -Force "HKCU:\Software\Valve\Steam" | Out-Null
           Set-ItemProperty "HKCU:\Software\Valve\Steam" SteamPath $steam
-          $app = Start-Process "out/x64/Shiori Patches.exe" -ArgumentList "--game", "2122430" -PassThru
-          Start-Sleep 25
+          # Install the way a user would (silently here), then run the installed app.
+          $setup = Start-Process "ShioriPatches-Setup-x64.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { Write-Error "Setup exited with code $($setup.ExitCode)"; exit 1 }
+          $exe = "$env:LOCALAPPDATA\Programs\Shiori Patches\Shiori Patches.exe"
+          if (-not (Test-Path $exe)) { Write-Error "Setup didn't install $exe"; exit 1 }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $bitmap.Save("screenshot.png")
           $log = "$env:LOCALAPPDATA\Shiori Patches\error.log"
-          if (Test-Path $log) { Get-Content $log }
-          if ($app.HasExited) {
-            Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
-            Write-Error "The app exited with code $($app.ExitCode)"; exit 1
+          foreach ($shot in @(@("library", @()), @("game", @("--game", "2122430")))) {
+            $app = if ($shot[1].Count) { Start-Process $exe -ArgumentList $shot[1] -PassThru } else { Start-Process $exe -PassThru }
+            Start-Sleep 25
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            New-Item -ItemType Directory -Force screenshots | Out-Null
+            $bitmap.Save("screenshots/$($shot[0]).png")
+            if (Test-Path $log) { Get-Content $log }
+            if ($app.HasExited) {
+              Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+              Write-Error "The app exited with code $($app.ExitCode)"; exit 1
+            }
+            Stop-Process $app
+            Start-Sleep 2
           }
-          Stop-Process $app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshot
-          path: screenshot.png
+          name: screenshots
+          path: screenshots
       - uses: actions/upload-artifact@v4
         with:
           name: ShioriPatches
-          path: ShioriPatches-win-*.zip
+          path: |
+            ShioriPatches-Setup-*.exe
+            ShioriPatches-win-*.zip
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" ShioriPatches-win-x64.zip ShioriPatches-win-arm64.zip --title "$env:GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$env:GITHUB_REF_NAME" ShioriPatches-Setup-x64.exe ShioriPatches-Setup-arm64.exe ShioriPatches-win-x64.zip ShioriPatches-win-arm64.zip --title "$env:GITHUB_REF_NAME" --generate-notes

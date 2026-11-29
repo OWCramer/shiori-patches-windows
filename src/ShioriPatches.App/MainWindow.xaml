@@ -28,7 +28,7 @@
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
             IsPaneToggleButtonVisible="False"
-            OpenPaneLength="300"
+            OpenPaneLength="320"
             SelectionChanged="OnSelectionChanged"
             ItemInvoked="OnItemInvoked">
             <NavigationView.AutoSuggestBox>

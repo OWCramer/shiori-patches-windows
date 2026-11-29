@@ -43,9 +43,11 @@ public sealed partial class GamePage : Page
     {
         _game = await Task.Run(() => AppState.Steam.Find(AppId));
         var listed = await AppState.List.GameAsync(AppId, force);
-        Title.Text = _game?.Name ?? listed?.Title ?? $"App {AppId}";
+        var name = _game?.Name ?? listed?.Title ?? $"App {AppId}";
+        ShowArt(name);
         FolderText.Text = _game?.InstallPath ?? "";
         FolderLink.Visibility = _game is null ? Visibility.Collapsed : Visibility.Visible;
+        PlayButton.IsEnabled = _game is { FullyInstalled: true };
 
         List<InstalledPatch> records = _game is null ? [] : await Task.Run(() => Installer.Load(_game));
         var listedIds = (listed?.Patches ?? []).Select(p => p.Id).ToHashSet();
@@ -65,6 +67,26 @@ public sealed partial class GamePage : Page
         else Notice.IsOpen = false;
 
         Watch(AppState.Jobs.GetValueOrDefault(AppId));
+    }
+
+    private bool _artShown;
+
+    /// <summary>The hero banner with the game's logo, as in Steam's library; the name in text when either is missing.</summary>
+    private void ShowArt(string name)
+    {
+        Title.Text = HeroTitle.Text = name;
+        if (_artShown) return;
+        _artShown = true;
+        HeroBrush.ImageSource = Art.Image(AppId, ArtKind.Hero, decodeWidth: 2000, failed: () =>
+        {
+            Hero.Visibility = Visibility.Collapsed;
+            Title.Visibility = Visibility.Visible;
+        });
+        Logo.Source = Art.Image(AppId, ArtKind.Logo, decodeWidth: 760, failed: () =>
+        {
+            Logo.Visibility = Visibility.Collapsed;
+            HeroTitle.Visibility = Visibility.Visible;
+        });
     }
 
     private PatchItem Describe(PatchItem item, InstalledPatch? installed)
@@ -158,6 +180,10 @@ public sealed partial class GamePage : Page
     }
 
     private void OnOpenSource(object sender, RoutedEventArgs e) => AppState.Open(Item<PatchItem>(sender).Patch.Source.Page);
+
+    private void OnPlay(object sender, RoutedEventArgs e) => AppState.Open($"steam://rungameid/{AppId}");
+
+    private void OnOpenSteam(object sender, RoutedEventArgs e) => AppState.Open($"steam://nav/games/details/{AppId}");
 
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {

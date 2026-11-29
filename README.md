@@ -4,7 +4,9 @@ A Windows app that installs patches for your Steam visual novels from the [Shior
 
 ## Installing
 
-Download `ShioriPatches-win-x64.zip` (or `-arm64` for ARM PCs) from the latest release, unzip it anywhere and run **Shiori Patches.exe**. It carries its own .NET and Windows App SDK, so nothing else needs installing.
+Download `ShioriPatches-Setup-x64.exe` (or `-arm64` for ARM PCs) from the latest release and run it. It installs for your account only, with no admin prompt, into `%LOCALAPPDATA%\Programs\Shiori Patches`, adds a Start menu shortcut, and uninstalls from Windows Settings → Apps. Running a newer setup updates it in place. The installer isn't code-signed, so SmartScreen may ask first: **More info → Run anyway**.
+
+Prefer no installer? `ShioriPatches-win-x64.zip` is the same app: unzip it anywhere and run **Shiori Patches.exe**. Either way it carries its own .NET and Windows App SDK.
 
 ## How it installs
 
@@ -38,7 +40,9 @@ The app (WinUI 3, Windows App SDK 2.6) builds on Windows:
 dotnet publish src/ShioriPatches.App -c Release -r win-x64 -p:Platform=x64 -o out/x64
 ```
 
-GitHub Actions does both on every push, and publishes the zips for `v*` tags.
+The installer is `installer/ShioriPatches.iss`, built with [Inno Setup](https://jrsoftware.org/isinfo.php) 6: `iscc /DArch=x64 /DVersion=0.2.0 /DSource=out\x64 installer\ShioriPatches.iss`.
+
+GitHub Actions does all of this on every push, installs the x64 setup and screenshots the installed app, and publishes the installers and zips for `v*` tags.
 
 ## Licence
 
