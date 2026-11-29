@@ -87,7 +87,9 @@ jobs:
           # close it and open the installed app again.
           $app = Start-Process $exe -PassThru
           Start-Sleep 10
-          $update = Start-Process "ShioriPatches-Setup-x64.exe" -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/update=1" -PassThru -Wait
+          # Not -Wait: that waits for the app setup reopens too.
+          $update = Start-Process "ShioriPatches-Setup-x64.exe" -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/update=1" -PassThru
+          if (-not $update.WaitForExit(180000)) { Write-Error "The update's setup didn't finish"; exit 1 }
           if ($update.ExitCode -ne 0) { Write-Error "The update's setup exited with code $($update.ExitCode)"; exit 1 }
           Start-Sleep 10
           $reopened = Get-Process "Shiori Patches" -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $app.Id }
