@@ -17,6 +17,9 @@ public partial class App : Application
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log(e.ExceptionObject as Exception);
         UnhandledException += (_, e) => Log(e.Exception);
+        // WinUI says only "XAML parsing failed" for a missing resource; these say which.
+        DebugSettings.XamlResourceReferenceFailed += (_, e) => Log(new InvalidOperationException("XAML resource: " + e.Message));
+        DebugSettings.BindingFailed += (_, e) => Log(new InvalidOperationException("Binding: " + e.Message));
         InitializeComponent();
     }
 
