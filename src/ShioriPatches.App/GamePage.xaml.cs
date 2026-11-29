@@ -72,6 +72,14 @@ public sealed partial class GamePage : Page
         Watch(AppState.Jobs.GetValueOrDefault(AppId));
     }
 
+    /// <summary>At most 1000 wide, centred in the page.</summary>
+    private void OnScrollerSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var width = Math.Min(1000, e.NewSize.Width);
+        Body.Width = width;
+        Body.Margin = new Thickness(Math.Floor((e.NewSize.Width - width) / 2), 0, 0, 0);
+    }
+
     private bool _artShown;
 
     /// <summary>The hero banner with the game's logo, as in Steam's library; the name in text when either is missing.</summary>

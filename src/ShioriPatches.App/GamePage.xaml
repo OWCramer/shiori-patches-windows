@@ -16,8 +16,10 @@
         </Style>
     </Page.Resources>
 
-    <ScrollViewer>
-        <StackPanel MaxWidth="1000" Padding="32,24,32,40" Spacing="4">
+    <!-- Centred by hand (OnScrollerSizeChanged): a MaxWidth panel centred by the ScrollViewer
+         landed partly off the right edge in wide windows. -->
+    <ScrollViewer x:Name="Scroller" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" SizeChanged="OnScrollerSizeChanged">
+        <StackPanel x:Name="Body" HorizontalAlignment="Left" Padding="32,24,32,40" Spacing="4">
             <Grid x:Name="Hero" Height="260" Margin="0,0,0,12">
                 <Border CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
                 <Border CornerRadius="8">
