@@ -53,7 +53,12 @@ jobs:
           $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
           [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
           $bitmap.Save("screenshot.png")
-          if ($app.HasExited) { Write-Error "The app exited with code $($app.ExitCode)"; exit 1 }
+          $log = "$env:LOCALAPPDATA\Shiori Patches\error.log"
+          if (Test-Path $log) { Get-Content $log }
+          if ($app.HasExited) {
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+            Write-Error "The app exited with code $($app.ExitCode)"; exit 1
+          }
           Stop-Process $app
       - uses: actions/upload-artifact@v4
         if: always()
