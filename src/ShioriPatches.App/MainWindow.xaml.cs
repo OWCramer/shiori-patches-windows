@@ -29,7 +29,25 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
+        // 1200×800, or less on a small screen, so the window's right side isn't off it.
+        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(Math.Min(1200, area.Width - 32), Math.Min(800, area.Height - 32)));
+        // The mouse's back button, and Alt+Left, return from a game opened in Discover.
+        ((UIElement)Content).AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) =>
+        {
+            if (Nav.IsBackEnabled && e.GetCurrentPoint(null).Properties.IsXButton1Pressed)
+            {
+                BackToDiscover();
+                e.Handled = true;
+            }
+        }), handledEventsToo: true);
+        var back = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = Windows.System.VirtualKey.Left, Modifiers = Windows.System.VirtualKeyModifiers.Menu };
+        back.Invoked += (_, e) =>
+        {
+            if (Nav.IsBackEnabled) BackToDiscover();
+            e.Handled = Nav.IsBackEnabled;
+        };
+        Nav.KeyboardAccelerators.Add(back);
         AppState.JobFinished += (appId, _, _) => UpdateCounts(appId);
         _ = LoadAsync(force: false);
         _ = CheckForUpdateAsync();
@@ -147,8 +165,15 @@ public sealed partial class MainWindow : Window
             // `--game <appid>` opens a game's page at launch (the build's screenshot check uses it).
             var args = Environment.GetCommandLineArgs();
             var at = Array.IndexOf(args, "--game");
-            if (at >= 0 && at + 1 < args.Length && uint.TryParse(args[at + 1], out var appId) && Item(appId) is { } item)
-                Nav.SelectedItem = item;
+            if (at >= 0 && at + 1 < args.Length && uint.TryParse(args[at + 1], out var appId))
+            {
+                if (Item(appId) is { } item) Nav.SelectedItem = item;
+                else
+                {
+                    Nav.SelectedItem = _discover;
+                    DiscoverArgs().Open(appId);
+                }
+            }
             else if (args.Contains("--discover"))
                 Nav.SelectedItem = _discover;
             else

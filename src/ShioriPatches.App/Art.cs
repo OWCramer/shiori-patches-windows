@@ -27,7 +27,8 @@ public static partial class Art
     /// the library cache's file name, and the image server's.</summary>
     private static (string Custom, string Cached, string[] Remote) Names(ArtKind kind) => kind switch
     {
-        ArtKind.Hero => ("_hero", "library_hero.jpg", ["library_hero.jpg"]),
+        // No library banner: the store page's background art, then the background Steam generates from screenshots.
+        ArtKind.Hero => ("_hero", "library_hero.jpg", ["library_hero.jpg", "page_bg_raw.jpg", "page_bg_generated_v6b.jpg"]),
         ArtKind.Logo => ("_logo", "logo.png", ["logo.png"]),
         ArtKind.Portrait => ("p", "library_600x900.jpg", ["library_600x900_2x.jpg", "library_600x900.jpg"]),
         ArtKind.Capsule => ("", "header.jpg", ["capsule_231x87.jpg", "header.jpg"]),
