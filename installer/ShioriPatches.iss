@@ -57,3 +57,11 @@ Name: "{autodesktop}\Shiori Patches"; Filename: "{app}\Shiori Patches.exe"; Task
 
 [Run]
 Filename: "{app}\Shiori Patches.exe"; Description: "{cm:LaunchProgram,Shiori Patches}"; Flags: nowait postinstall skipifsilent
+; The app's updater runs setup with /SILENT /update=1, and gets reopened when it's done.
+Filename: "{app}\Shiori Patches.exe"; Flags: nowait; Check: IsUpdate
+
+[Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:update|0}') = '1';
+end;

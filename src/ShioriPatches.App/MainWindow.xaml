@@ -43,8 +43,20 @@
             </NavigationView.FooterMenuItems>
 
             <Grid>
-                <Frame x:Name="ContentFrame" />
-                <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="420">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <InfoBar x:Name="UpdateBar" Severity="Informational" IsOpen="False" Margin="32,12,32,0" Closed="OnUpdateBarClosed">
+                    <InfoBar.ActionButton>
+                        <Button x:Name="UpdateButton" Content="Update" Style="{StaticResource AccentButtonStyle}" Click="OnUpdate" />
+                    </InfoBar.ActionButton>
+                    <InfoBar.Content>
+                        <ProgressBar x:Name="UpdateProgress" Maximum="1" Visibility="Collapsed" Margin="0,0,0,12" />
+                    </InfoBar.Content>
+                </InfoBar>
+                <Frame x:Name="ContentFrame" Grid.Row="1" />
+                <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="420">
                     <TextBlock x:Name="EmptyTitle" Text="Loading" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
                     <TextBlock x:Name="EmptyDetail" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
                     <ProgressRing x:Name="Loading" IsActive="True" Margin="0,8,0,0" />

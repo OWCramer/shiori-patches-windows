@@ -325,3 +325,36 @@ public class InstallTests
         File.Delete(path);
     }
 }
+
+public class UpdaterTests
+{
+    private const string Release = """
+        {"tag_name":"v0.3.0","html_url":"https://github.com/OWCramer/shiori-patches-windows/releases/tag/v0.3.0","draft":false,"prerelease":false,
+         "assets":[{"name":"ShioriPatches-Setup-x64.exe","size":10,"browser_download_url":"https://example.invalid/x64.exe","digest":"sha256:ABCDEF"},
+                   {"name":"ShioriPatches-Setup-arm64.exe","size":11,"browser_download_url":"https://example.invalid/arm64.exe"}]}
+        """;
+
+    [Theory]
+    [InlineData("v0.3.0", "0.3.0")]
+    [InlineData("0.3", "0.3.0")]
+    [InlineData("v1.2.3-beta.1", "1.2.3")]
+    public void ParsesTags(string tag, string expected) => Assert.Equal(Version.Parse(expected), Updater.ParseVersion(tag));
+
+    [Fact]
+    public void FindsTheSetupForThisPc()
+    {
+        var update = Updater.Parse(Release, new Version(0, 2, 0, 0), "x64");
+        Assert.NotNull(update);
+        Assert.Equal(new Version(0, 3, 0), update.Version);
+        Assert.Equal("https://example.invalid/x64.exe", update.SetupUrl);
+        Assert.Equal("abcdef", update.Sha256);
+        Assert.Equal("https://example.invalid/arm64.exe", Updater.Parse(Release, new Version(0, 2, 0), "arm64")!.SetupUrl);
+    }
+
+    [Fact]
+    public void IgnoresTheSameOrOlderRelease()
+    {
+        Assert.Null(Updater.Parse(Release, new Version(0, 3, 0, 0), "x64"));
+        Assert.Null(Updater.Parse(Release, new Version(0, 4, 0), "x64"));
+    }
+}

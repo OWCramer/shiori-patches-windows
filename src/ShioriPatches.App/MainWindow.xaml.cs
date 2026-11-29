@@ -27,7 +27,75 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
         AppState.JobFinished += (appId, _, _) => UpdateCounts(appId);
         _ = LoadAsync(force: false);
+        _ = CheckForUpdateAsync();
     }
+
+    // MARK: Updates
+
+    private AppUpdate? _update;
+    private bool _updateDismissed;
+
+    private async Task CheckForUpdateAsync()
+    {
+        if (_updateDismissed || _update is not null) return;
+        // Setups downloaded for earlier updates.
+        try { Directory.Delete(Path.Combine(AppState.DataFolder, "updates"), recursive: true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        try { _update = await Updater.CheckAsync(AppState.Http, AppUpdates.Current, AppUpdates.Arch); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException) { return; }
+        if (_update is null) return;
+        var installed = AppUpdates.InstalledBySetup;
+        UpdateBar.Title = $"Shiori Patches {_update.Version.ToString(3)} is available";
+        UpdateBar.Message = installed && _update.SetupUrl is not null
+            ? $"You have {AppUpdates.Current.ToString(3)}. Updating closes the app and opens it again when it's done."
+            : $"You have {AppUpdates.Current.ToString(3)}. This copy wasn't installed by setup, so the release page opens to download it.";
+        UpdateButton.Content = installed && _update.SetupUrl is not null ? "Update" : "Open Release";
+        UpdateBar.IsOpen = true;
+    }
+
+    private async void OnUpdate(object sender, RoutedEventArgs e)
+    {
+        if (_update is null) return;
+        if (!AppUpdates.InstalledBySetup || _update.SetupUrl is null)
+        {
+            AppState.Open(_update.Page);
+            return;
+        }
+        if (AppState.Jobs.Count > 0)
+        {
+            UpdateBar.Severity = InfoBarSeverity.Warning;
+            UpdateBar.Message = "Wait for the patch being installed to finish, then update.";
+            return;
+        }
+        UpdateButton.IsEnabled = false;
+        UpdateBar.IsClosable = false;
+        UpdateProgress.Visibility = Visibility.Visible;
+        UpdateBar.Severity = InfoBarSeverity.Informational;
+        UpdateBar.Message = "Downloading the update";
+        try
+        {
+            var setup = await Updater.DownloadAsync(AppState.Http, _update, Path.Combine(AppState.DataFolder, "updates"),
+                new Progress<double>(f => UpdateProgress.Value = f));
+            UpdateBar.Message = "Installing the update";
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup)
+            {
+                Arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /update=1",
+                UseShellExecute = true,
+            });
+            Application.Current.Exit();
+        }
+        catch (Exception error)
+        {
+            App.Log(error);
+            UpdateProgress.Visibility = Visibility.Collapsed;
+            UpdateButton.IsEnabled = true;
+            UpdateBar.IsClosable = true;
+            UpdateBar.Severity = InfoBarSeverity.Error;
+            UpdateBar.Message = $"Couldn't update: {error.Message}";
+        }
+    }
+
+    private void OnUpdateBarClosed(InfoBar sender, InfoBarClosedEventArgs args) => _updateDismissed = true;
 
     private async Task LoadAsync(bool force)
     {
@@ -165,7 +233,11 @@ public sealed partial class MainWindow : Window
 
     private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
-        if (args.InvokedItemContainer?.Tag as string == "refresh") _ = LoadAsync(force: true);
+        if (args.InvokedItemContainer?.Tag as string == "refresh")
+        {
+            _ = LoadAsync(force: true);
+            _ = CheckForUpdateAsync();
+        }
     }
 
     private void OnSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)

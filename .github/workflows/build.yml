@@ -83,6 +83,16 @@ jobs:
             Stop-Process $app
             Start-Sleep 2
           }
+          # What the in-app updater does: run setup silently over the running app, which must
+          # close it and open the installed app again.
+          $app = Start-Process $exe -PassThru
+          Start-Sleep 10
+          $update = Start-Process "ShioriPatches-Setup-x64.exe" -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/update=1" -PassThru -Wait
+          if ($update.ExitCode -ne 0) { Write-Error "The update's setup exited with code $($update.ExitCode)"; exit 1 }
+          Start-Sleep 10
+          $reopened = Get-Process "Shiori Patches" -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $app.Id }
+          if (-not $reopened) { Write-Error "The app didn't reopen after the update"; exit 1 }
+          $reopened | Stop-Process
       - uses: actions/upload-artifact@v4
         if: always()
         with:
