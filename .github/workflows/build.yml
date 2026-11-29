@@ -1,0 +1,42 @@
+name: Build
+
+# Every push: core tests on Windows, and the app built self-contained for x64 and ARM64.
+# A v* tag also publishes ShioriPatches-win-x64.zip and ShioriPatches-win-arm64.zip.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test --project tests/ShioriPatches.Core.Tests
+      - name: Publish
+        shell: pwsh
+        run: |
+          foreach ($arch in @("x64", "arm64")) {
+            $platform = if ($arch -eq "x64") { "x64" } else { "ARM64" }
+            dotnet publish src/ShioriPatches.App -c Release -r "win-$arch" -p:Platform=$platform -o "out/$arch"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Compress-Archive -Path "out/$arch/*" -DestinationPath "ShioriPatches-win-$arch.zip"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShioriPatches
+          path: ShioriPatches-win-*.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" ShioriPatches-win-x64.zip ShioriPatches-win-arm64.zip --title "$env:GITHUB_REF_NAME" --generate-notes

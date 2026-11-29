@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShioriPatches.App/ShioriPatches.App.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/ShioriPatches.Core/ShioriPatches.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShioriPatches.Core.Tests/ShioriPatches.Core.Tests.csproj" />
+  </Folder>
+</Solution>
