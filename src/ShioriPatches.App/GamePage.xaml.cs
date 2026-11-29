@@ -147,7 +147,7 @@ public sealed partial class GamePage : Page
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.Downloads };
         foreach (var type in new[] { ".zip", ".7z", ".rar", ".exe", ".rpa", ".xp3", ".001" }) picker.FileTypeFilter.Add(type);
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.Window));
-        if (await picker.PickSingleFileAsync() is { } file) StartInstall(patch, [file.Path]);
+        if (await picker.PickSingleFileAsync() is { } file) StartInstall(patch, (string[])[file.Path]);
     }
 
     private void OnOpenLink(object sender, RoutedEventArgs e)

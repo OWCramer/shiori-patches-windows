@@ -31,6 +31,35 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             Compress-Archive -Path "out/$arch/*" -DestinationPath "ShioriPatches-win-$arch.zip"
           }
+      - name: Smoke test
+        # A made-up Steam library with two listed games; the app must start, open a game's page
+        # and stay up. The screenshot shows how it looks.
+        shell: pwsh
+        run: |
+          $steam = "$env:RUNNER_TEMP\Steam"
+          $apps = "$steam\steamapps"
+          New-Item -ItemType Directory -Force "$apps\common\Sakura Swim Club\game", "$apps\common\Renai Royale" | Out-Null
+          $path = $steam.Replace("\", "\\")
+          Set-Content "$apps\libraryfolders.vdf" "`"libraryfolders`"`n{`n`t`"0`"`n`t{`n`t`t`"path`"`t`t`"$path`"`n`t}`n}"
+          foreach ($game in @(@(402180, "Sakura Swim Club"), @(2122430, "Renai Royale"))) {
+            Set-Content "$apps\appmanifest_$($game[0]).acf" "`"AppState`"`n{`n`t`"appid`"`t`t`"$($game[0])`"`n`t`"name`"`t`t`"$($game[1])`"`n`t`"StateFlags`"`t`t`"4`"`n`t`"installdir`"`t`t`"$($game[1])`"`n`t`"buildid`"`t`t`"1`"`n}"
+          }
+          New-Item -Force "HKCU:\Software\Valve\Steam" | Out-Null
+          Set-ItemProperty "HKCU:\Software\Valve\Steam" SteamPath $steam
+          $app = Start-Process "out/x64/Shiori Patches.exe" -ArgumentList "--game", "2122430" -PassThru
+          Start-Sleep 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save("screenshot.png")
+          if ($app.HasExited) { Write-Error "The app exited with code $($app.ExitCode)"; exit 1 }
+          Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot
+          path: screenshot.png
       - uses: actions/upload-artifact@v4
         with:
           name: ShioriPatches

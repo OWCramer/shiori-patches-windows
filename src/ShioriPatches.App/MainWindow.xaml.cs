@@ -58,6 +58,13 @@ public sealed partial class MainWindow : Window
                 index.Count == 0 ? "Check the internet connection, then Refresh." : "None of the games installed in Steam have patches in the list.", loading: false);
         else if (ContentFrame.Content is null)
             ShowEmpty("Select a Game", null, loading: false);
+
+        // `--game <appid>` opens a game's page at launch (used by the build's screenshot check).
+        var args = Environment.GetCommandLineArgs();
+        var at = Array.IndexOf(args, "--game");
+        if (at >= 0 && at + 1 < args.Length && uint.TryParse(args[at + 1], out var appId) &&
+            Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => Equals(i.Tag, appId)) is { } item)
+            Nav.SelectedItem = item;
     }
 
     private void Fill()
