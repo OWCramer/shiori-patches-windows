@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ShioriPatches.App.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Page.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="20,16" />
+        </Style>
+    </Page.Resources>
+
+    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Padding="40,28,40,40" Spacing="8" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
+
+            <TextBlock Text="Steam Account" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Name="AccountText" TextWrapping="Wrap" />
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="With your Steam Web API key, Discover can show the patched games you own but haven't installed, and game pages know whether a game is in your library. The key stays on this PC, encrypted for your Windows account, and is only sent to Steam." />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PasswordBox x:Name="KeyBox" Width="340" PlaceholderText="Steam Web API key" PasswordChanged="OnKeyChanged" />
+                        <Button x:Name="SaveKey" Content="Save" Style="{StaticResource AccentButtonStyle}" IsEnabled="False" Click="OnSaveKey" />
+                        <Button x:Name="RemoveKey" Content="Remove" Click="OnRemoveKey" />
+                    </StackPanel>
+                    <HyperlinkButton Content="Get a key from Steam" NavigateUri="https://steamcommunity.com/dev/apikey" Padding="0" />
+                    <InfoBar x:Name="AccountStatus" IsClosable="False" IsOpen="False" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Updates" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="VersionText" />
+                            <TextBlock x:Name="UpdateText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button x:Name="CheckButton" Content="Check for Updates" Click="OnCheck" />
+                            <Button x:Name="InstallButton" Content="Update" Style="{StaticResource AccentButtonStyle}" Visibility="Collapsed" Click="OnInstall" />
+                        </StackPanel>
+                    </Grid>
+                    <ProgressBar x:Name="UpdateProgress" Maximum="1" Visibility="Collapsed" />
+                    <ToggleSwitch x:Name="AutoCheck" Header="Check for updates when the app opens" Toggled="OnAutoCheck" />
+                    <HyperlinkButton Content="Release notes" NavigateUri="https://github.com/OWCramer/shiori-patches-windows/releases" Padding="0" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Theme" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+            <Border Style="{StaticResource Card}">
+                <RadioButtons x:Name="ThemeChoice" SelectionChanged="OnThemeChanged">
+                    <x:String>Use Windows setting</x:String>
+                    <x:String>Light</x:String>
+                    <x:String>Dark</x:String>
+                </RadioButtons>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

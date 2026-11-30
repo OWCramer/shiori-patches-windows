@@ -67,7 +67,7 @@ jobs:
           if (-not (Test-Path $exe)) { Write-Error "Setup didn't install $exe"; exit 1 }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $log = "$env:LOCALAPPDATA\Shiori Patches\error.log"
-          foreach ($shot in @(@("library", @()), @("discover", @("--discover")), @("game", @("--game", "2122430")), @("discover-game", @("--game", "766540")))) {
+          foreach ($shot in @(@("library", @()), @("discover", @("--discover")), @("game", @("--game", "2122430")), @("discover-game", @("--game", "766540")), @("settings", @("--settings")))) {
             $app = if ($shot[1].Count) { Start-Process $exe -ArgumentList $shot[1] -PassThru } else { Start-Process $exe -PassThru }
             Start-Sleep 25
             $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

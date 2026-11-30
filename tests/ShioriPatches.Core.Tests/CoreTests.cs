@@ -382,4 +382,41 @@ public class UpdaterTests
         var scores = new Dictionary<uint, VnScore> { [402180] = new(55, 1266), [766540] = new(74.2, 457) };
         Assert.Equal(scores, VndbScores.Read(System.Text.Encoding.UTF8.GetBytes(VndbScores.Write(scores))));
     }
+
+    [Fact]
+    public void SignedInUserIsTheMostRecent()
+    {
+        var root = Directory.CreateTempSubdirectory("shiori-").FullName;
+        Directory.CreateDirectory(Path.Combine(root, "config"));
+        File.WriteAllText(Path.Combine(root, "config", "loginusers.vdf"), """
+            "users"
+            {
+            	"76561198000000001"
+            	{
+            		"AccountName"		"old"
+            		"PersonaName"		"Old"
+            		"MostRecent"		"0"
+            		"Timestamp"		"1700000000"
+            	}
+            	"76561198000000002"
+            	{
+            		"AccountName"		"owen"
+            		"PersonaName"		"Owen"
+            		"MostRecent"		"1"
+            		"Timestamp"		"1600000000"
+            	}
+            }
+            """);
+        Assert.Equal(new SteamUser(76561198000000002, "Owen"), SteamUser.SignedIn(root));
+        Assert.Null(SteamUser.SignedIn(Path.Combine(root, "missing")));
+    }
+
+    [Fact]
+    public void OwnedGamesReadSteamsAnswer()
+    {
+        var found = OwnedLibrary.Parse("""{"response":{"game_count":2,"games":[{"appid":402180,"playtime_forever":5},{"appid":766540}]}}""");
+        Assert.Equal(OwnedStatus.Found, found.Status);
+        Assert.Equal([402180u, 766540u], found.AppIds.Order());
+        Assert.Equal(OwnedStatus.Private, OwnedLibrary.Parse("""{"response":{}}""").Status);
+    }
 }

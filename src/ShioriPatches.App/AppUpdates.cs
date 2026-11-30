@@ -16,6 +16,47 @@ public static class AppUpdates
 
     public static Version Current { get; } = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
 
+    /// <summary>The newer release found by the last check, if any.</summary>
+    public static AppUpdate? Available { get; private set; }
+
+    /// <summary>True when the update can install itself (setup installed this copy and the release has a setup).</summary>
+    public static bool CanInstall => InstalledBySetup && Available?.SetupUrl is not null;
+
+    private static bool _cleaned;
+
+    /// <summary>Asks GitHub for the latest release. Throws when GitHub can't be reached.</summary>
+    public static async Task<AppUpdate?> CheckAsync()
+    {
+        if (!_cleaned)
+        {
+            _cleaned = true;
+            // Setups downloaded for earlier updates.
+            try { Directory.Delete(Path.Combine(AppState.DataFolder, "updates"), recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        Available = await ShioriPatches.Core.Updater.CheckAsync(AppState.Http, Current, Arch);
+        return Available;
+    }
+
+    /// <summary>Downloads the setup, starts it and closes the app (setup opens it again), or opens the
+    /// release page for a copy setup didn't install. Throws when the download fails.</summary>
+    public static async Task InstallAsync(IProgress<double> progress)
+    {
+        if (Available is not { } update) return;
+        if (!CanInstall)
+        {
+            AppState.Open(update.Page);
+            return;
+        }
+        var setup = await ShioriPatches.Core.Updater.DownloadAsync(AppState.Http, update, Path.Combine(AppState.DataFolder, "updates"), progress);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup)
+        {
+            Arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /update=1",
+            UseShellExecute = true,
+        });
+        Microsoft.UI.Xaml.Application.Current.Exit();
+    }
+
     public static string Arch => RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
 
     /// <summary>True when this copy runs from where setup installed it (not an unzipped portable copy).</summary>

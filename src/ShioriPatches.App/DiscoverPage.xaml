@@ -16,7 +16,12 @@
         <TextBlock Text="Discover" Style="{StaticResource TitleTextBlockStyle}" />
         <TextBlock x:Name="Subtitle" Grid.Row="1" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,16,0,16">
+        <StackPanel Grid.Row="2" Margin="0,12,0,16" Spacing="12">
+        <SelectorBar x:Name="View" Visibility="Collapsed" SelectionChanged="OnViewChanged" Margin="-12,0,0,0">
+            <SelectorBarItem x:Name="AllView" Text="All Games" IsSelected="True" />
+            <SelectorBarItem x:Name="OwnedView" Text="In Your Library" />
+        </SelectorBar>
+        <StackPanel Orientation="Horizontal" Spacing="8">
             <AutoSuggestBox x:Name="Query" Width="320" PlaceholderText="Search the patch list" QueryIcon="Find" TextChanged="OnQueryChanged" />
             <ComboBox x:Name="Sort" SelectedIndex="0" MinWidth="180" SelectionChanged="OnSortChanged">
                 <ComboBoxItem Content="Most Popular" />
@@ -26,6 +31,7 @@
                 <ComboBoxItem Content="Name" />
             </ComboBox>
             <HyperlinkButton x:Name="Credit" Content="Scores from VNDB" NavigateUri="https://vndb.org" VerticalAlignment="Center" Visibility="Collapsed" />
+        </StackPanel>
         </StackPanel>
 
         <GridView
@@ -54,6 +60,6 @@
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>
-        <TextBlock x:Name="NoResults" Grid.Row="3" Text="No games match." Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="NoResults" Grid.Row="3" Text="No games match."  TextWrapping="Wrap" Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </Grid>
 </Page>

@@ -16,7 +16,14 @@ public sealed partial class DiscoverPage : Page
 
     private Args? _args;
 
-    public DiscoverPage() => InitializeComponent();
+    public DiscoverPage()
+    {
+        InitializeComponent();
+        Ownership.Changed += () => { if (_args is not null) Show(_args); };
+    }
+
+    /// <summary>Showing only the games the Steam account owns.</summary>
+    private bool OwnedOnly => Ownership.Owned is not null && View.SelectedItem == OwnedView;
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -27,7 +34,7 @@ public sealed partial class DiscoverPage : Page
     public void Show(Args args)
     {
         _args = args;
-        Subtitle.Text = $"{Format.Count(args.Games.Count, "game", "games")} in the patch list that you haven't installed";
+        View.Visibility = Ownership.Owned is null ? Visibility.Collapsed : Visibility.Visible;
         Apply();
         _ = ScoreAsync(args);
     }
@@ -47,7 +54,12 @@ public sealed partial class DiscoverPage : Page
     {
         if (_args is null) return;
         var query = Query.Text.Trim();
-        IEnumerable<DiscoverTile> games = _args.Games.Where(g => query.Length == 0 || g.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+        var owned = Ownership.Owned;
+        var pool = OwnedOnly && owned is not null ? _args.Games.Where(g => owned.Contains(g.AppId)).ToList() : _args.Games;
+        Subtitle.Text = OwnedOnly
+            ? $"{Format.Count(pool.Count, "game", "games")} in your Steam library with patches, not installed"
+            : $"{Format.Count(_args.Games.Count, "game", "games")} in the patch list that you haven't installed";
+        IEnumerable<DiscoverTile> games = pool.Where(g => query.Length == 0 || g.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase));
         var byName = StringComparer.CurrentCultureIgnoreCase;
         games = Sort.SelectedIndex switch
         {
@@ -60,6 +72,7 @@ public sealed partial class DiscoverPage : Page
         };
         var list = games.ToList();
         Games.ItemsSource = list;
+        NoResults.Text = OwnedOnly && pool.Count == 0 ? "None of the games you own but haven't installed have patches." : "No games match.";
         NoResults.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -69,6 +82,8 @@ public sealed partial class DiscoverPage : Page
     }
 
     private void OnSortChanged(object sender, SelectionChangedEventArgs e) => Apply();
+
+    private void OnViewChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args) => Apply();
 
     private void OnGameClick(object sender, ItemClickEventArgs e)
     {

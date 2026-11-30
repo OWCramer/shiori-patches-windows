@@ -28,7 +28,7 @@
             IsBackButtonVisible="Auto"
             IsBackEnabled="False"
             BackRequested="OnBackRequested"
-            IsSettingsVisible="False"
+            IsSettingsVisible="True"
             IsPaneToggleButtonVisible="False"
             OpenPaneLength="320"
             SelectionChanged="OnSelectionChanged"

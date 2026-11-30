@@ -59,7 +59,7 @@
                         <TextBlock x:Name="FolderText" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </HyperlinkButton>
-                <Button Grid.Column="2" Click="OnOpenSteam" ToolTipService.ToolTip="Open the game in Steam's library">
+                <Button x:Name="LibraryButton" Grid.Column="2" Click="OnOpenSteam" ToolTipService.ToolTip="Open the game in Steam's library">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE8A7;" FontSize="14" />
                         <TextBlock Text="View in Steam" />

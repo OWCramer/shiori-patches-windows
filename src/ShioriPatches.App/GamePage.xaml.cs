@@ -47,10 +47,14 @@ public sealed partial class GamePage : Page
         ShowArt(name);
         FolderText.Text = _game?.InstallPath ?? "";
         FolderLink.Visibility = _game is null ? Visibility.Collapsed : Visibility.Visible;
-        // Not installed: Steam's store page, to buy or install it.
-        PlayText.Text = _game is null ? "Store Page" : "Play";
-        PlayIcon.Glyph = _game is null ? "\uE719" : "\uE768";
+        // Not installed: Install when the account owns it, else the store page to buy it. Whether it's
+        // owned is known only with a Steam Web API key (Settings); without one, both buttons stay.
+        var owned = _game is not null || Ownership.Owned?.Contains(AppId) != false;
+        _canInstall = _game is null && Ownership.Owned?.Contains(AppId) == true;
+        PlayText.Text = _game is not null ? "Play" : _canInstall ? "Install" : "Store Page";
+        PlayIcon.Glyph = _game is not null ? "\uE768" : _canInstall ? "\uE896" : "\uE719";
         PlayButton.IsEnabled = _game is null || _game.FullyInstalled;
+        LibraryButton.Visibility = owned ? Visibility.Visible : Visibility.Collapsed;
 
         List<InstalledPatch> records = _game is null ? [] : await Task.Run(() => Installer.Load(_game));
         var listedIds = (listed?.Patches ?? []).Select(p => p.Id).ToHashSet();
@@ -65,7 +69,7 @@ public sealed partial class GamePage : Page
         NoPatches.Visibility = _patches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         Notice.IsOpen = true;
-        if (_game is null) { Notice.Severity = InfoBarSeverity.Informational; Notice.Title = "Install the game in Steam to install its patches."; }
+        if (_game is null) { Notice.Severity = InfoBarSeverity.Informational; Notice.Title = owned ? "Install the game in Steam to install its patches." : "Get the game on Steam and install it to install its patches."; }
         else if (!_game.FullyInstalled) { Notice.Severity = InfoBarSeverity.Warning; Notice.Title = "Steam is updating this game."; }
         else Notice.IsOpen = false;
 
@@ -192,8 +196,10 @@ public sealed partial class GamePage : Page
 
     private void OnOpenSource(object sender, RoutedEventArgs e) => AppState.Open(Item<PatchItem>(sender).Patch.Source.Page);
 
+    private bool _canInstall;
+
     private void OnPlay(object sender, RoutedEventArgs e) =>
-        AppState.Open(_game is null ? $"steam://store/{AppId}" : $"steam://rungameid/{AppId}");
+        AppState.Open(_game is not null ? $"steam://rungameid/{AppId}" : _canInstall ? $"steam://install/{AppId}" : $"steam://store/{AppId}");
 
     private void OnOpenSteam(object sender, RoutedEventArgs e) => AppState.Open($"steam://nav/games/details/{AppId}");
 
