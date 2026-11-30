@@ -54,7 +54,7 @@
                                 </Border.Background>
                             </Border>
                         </Grid>
-                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" Margin="2,6,2,0" />
+                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="2,6,2,0" />
                         <TextBlock Text="{x:Bind Counts}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="2,0" />
                     </StackPanel>
                 </DataTemplate>
