@@ -70,9 +70,9 @@ public sealed class InstalledItem(InstalledPatch record, PatchHealth health, boo
         : health.UpdatedSince
             ? "The game was updated since"
             : string.Join(" · ", new[] { Record.Version, Record.InstalledAt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) }.Where(s => !string.IsNullOrEmpty(s)));
-    public string StatusGlyph => health.ReplacedFiles > 0 || health.UpdatedSince ? "\uE7BA" : "\uE73E";
-    public Microsoft.UI.Xaml.Media.Brush StatusBrush => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[
-        health.ReplacedFiles > 0 || health.UpdatedSince ? "SystemFillColorCautionBrush" : "SystemFillColorSuccessBrush"];
+    // Two icons, coloured by ThemeResources in GamePage.xaml so they follow the theme.
+    public Visibility WarningVisibility => health.ReplacedFiles > 0 || health.UpdatedSince ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility HealthyVisibility => health.ReplacedFiles > 0 || health.UpdatedSince ? Visibility.Collapsed : Visibility.Visible;
     public Visibility ReinstallVisibility => (health.ReplacedFiles > 0 || health.UpdatedSince) && listed ? Visibility.Visible : Visibility.Collapsed;
     public bool CanAct { get; set => Set(ref field, value); } = true;
 }

@@ -240,30 +240,36 @@ public sealed partial class MainWindow : Window
         if (Equals(selected, "discover")) Nav.SelectedItem = _discover;
     }
 
+    /// <summary>The sidebar row's layout. Its colours are ThemeResources, so they follow the theme
+    /// chosen in Settings (brushes looked up in code keep the app's starting theme).</summary>
+    private const string RowXaml = """
+        <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" ColumnSpacing="12" Margin="-6,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="72" Height="34" CornerRadius="4" VerticalAlignment="Center"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Border.Background>
+                    <ImageBrush Stretch="UniformToFill" />
+                </Border.Background>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock TextTrimming="CharacterEllipsis" />
+                <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+        """;
+
     /// <summary>A sidebar row: the game's capsule art, its name, and its patch counts.</summary>
     private static Grid GameRow(GameTile tile)
     {
-        var row = new Grid { ColumnSpacing = 12, Margin = new Thickness(-6, 0, 0, 0) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.Children.Add(new Border
-        {
-            Width = 72, Height = 34, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
-            Background = new Microsoft.UI.Xaml.Media.ImageBrush { ImageSource = tile.Capsule, Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill },
-            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
-            BorderThickness = new Thickness(1),
-        });
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = tile.Name, TextTrimming = TextTrimming.CharacterEllipsis });
-        text.Children.Add(new TextBlock
-        {
-            Text = tile.Counts,
-            Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
-            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        });
-        Grid.SetColumn(text, 1);
-        row.Children.Add(text);
+        var row = (Grid)Microsoft.UI.Xaml.Markup.XamlReader.Load(RowXaml);
+        var art = (Border)row.Children[0];
+        ((Microsoft.UI.Xaml.Media.ImageBrush)art.Background).ImageSource = tile.Capsule;
+        var text = (StackPanel)row.Children[1];
+        ((TextBlock)text.Children[0]).Text = tile.Name;
+        ((TextBlock)text.Children[1]).Text = tile.Counts;
         return row;
     }
 
