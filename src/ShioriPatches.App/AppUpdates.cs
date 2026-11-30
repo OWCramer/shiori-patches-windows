@@ -5,6 +5,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using ShioriPatches.Core;
 
 namespace ShioriPatches.App;
 
@@ -34,7 +35,7 @@ public static class AppUpdates
             try { Directory.Delete(Path.Combine(AppState.DataFolder, "updates"), recursive: true); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        Available = await ShioriPatches.Core.Updater.CheckAsync(AppState.Http, Current, Arch);
+        Available = await Updater.CheckAsync(AppState.Http, Current, Arch);
         return Available;
     }
 
@@ -48,7 +49,7 @@ public static class AppUpdates
             AppState.Open(update.Page);
             return;
         }
-        var setup = await ShioriPatches.Core.Updater.DownloadAsync(AppState.Http, update, Path.Combine(AppState.DataFolder, "updates"), progress);
+        var setup = await Updater.DownloadAsync(AppState.Http, update, Path.Combine(AppState.DataFolder, "updates"), progress);
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup)
         {
             Arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /update=1",
