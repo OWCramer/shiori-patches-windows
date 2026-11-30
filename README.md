@@ -1,6 +1,6 @@
 # Shiori Patches for Windows
 
-A Windows app that installs patches for your Steam visual novels from the [Shiori patch list](https://github.com/OWCramer/shiori-patches): 18+ restorations, translations, updates and fixes, matched to the games Steam has installed by app ID. It reads the same list as Shiori on iOS and the [Steam Deck plugin](https://github.com/OWCramer/shiori-patches-deck). **Discover** browses the rest of the list: the games with patches that you haven't installed, each with its patches and a link to its Steam store page.
+A Windows app that installs patches for your Steam visual novels from the [Shiori patch list](https://github.com/OWCramer/shiori-patches): 18+ restorations, translations, updates and fixes, matched to the games Steam has installed by app ID. It reads the same list as Shiori on iOS and the [Steam Deck plugin](https://github.com/OWCramer/shiori-patches-deck). **Discover** browses the rest of the list: the games with patches that you haven't installed, each with its patches and a link to its Steam store page, sorted by how many people have rated it on [VNDB](https://vndb.org) or by its score there.
 
 ## Installing
 
@@ -41,6 +41,8 @@ dotnet publish src/ShioriPatches.App -c Release -r win-x64 -p:Platform=x64 -o ou
 ```
 
 The installer is `installer/ShioriPatches.iss`, built with [Inno Setup](https://jrsoftware.org/isinfo.php) 6: `iscc /DArch=x64 /DVersion=0.2.0 /DSource=out\x64 installer\ShioriPatches.iss`.
+
+VNDB's scores come from `tools/ShioriPatches.Scores`, which a daily Action runs and publishes as `scores.json` on the `data` branch, so the app never queries VNDB itself.
 
 GitHub Actions does all of this on every push, installs the x64 setup and screenshots the installed app, and publishes the installers and zips for `v*` tags.
 

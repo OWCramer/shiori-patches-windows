@@ -357,4 +357,29 @@ public class UpdaterTests
         Assert.Null(Updater.Parse(Release, new Version(0, 3, 0, 0), "x64"));
         Assert.Null(Updater.Parse(Release, new Version(0, 4, 0), "x64"));
     }
+
+    [Fact]
+    public void VndbScoresKeepEachGamesMostVotedNovel()
+    {
+        const string page = """
+            {"more":true,"results":[
+              {"extlinks":[{"id":"402180","name":"steam"},{"id":"402180","name":"steamdb"}],"vns":[{"rating":55,"votecount":1266}]},
+              {"extlinks":[{"id":"402180","name":"steam"}],"vns":[{"rating":70,"votecount":12}]},
+              {"extlinks":[{"id":"766540","name":"steam"},{"id":"999","name":"steam"}],"vns":[{"rating":null,"votecount":0},{"rating":74,"votecount":457}]},
+              {"extlinks":[{"id":"5","name":"gog"}],"vns":[{"rating":80,"votecount":9}]}
+            ]}
+            """;
+        var scores = new Dictionary<uint, VnScore>();
+        Assert.True(VndbScores.Parse(page, [402180u, 766540u], scores));
+        Assert.Equal(2, scores.Count);
+        Assert.Equal(new VnScore(55, 1266), scores[402180]);
+        Assert.Equal(new VnScore(74, 457), scores[766540]);
+    }
+
+    [Fact]
+    public void ScoresFileRoundTrips()
+    {
+        var scores = new Dictionary<uint, VnScore> { [402180] = new(55, 1266), [766540] = new(74.2, 457) };
+        Assert.Equal(scores, VndbScores.Read(System.Text.Encoding.UTF8.GetBytes(VndbScores.Write(scores))));
+    }
 }

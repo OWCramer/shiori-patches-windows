@@ -5,6 +5,9 @@
     </Project>
     <Project Path="src/ShioriPatches.Core/ShioriPatches.Core.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ShioriPatches.Scores/ShioriPatches.Scores.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ShioriPatches.Core.Tests/ShioriPatches.Core.Tests.csproj" />
   </Folder>

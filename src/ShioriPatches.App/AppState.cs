@@ -36,6 +36,7 @@ public static class AppState
     public static readonly string DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shiori Patches");
     public static readonly PatchList List = new(Path.Combine(DataFolder, "patch-list"), Http);
     public static readonly PatchService Service = new(Http);
+    public static readonly VndbScores Scores = new(Path.Combine(DataFolder, "patch-list"), Http);
     public static SteamLibrary Steam { get; } = new(SteamLibrary.FindRoot());
     public static readonly Dictionary<uint, Job> Jobs = [];
 

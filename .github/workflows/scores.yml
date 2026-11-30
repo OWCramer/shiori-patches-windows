@@ -1,0 +1,36 @@
+name: Scores
+
+# Once a day: VNDB's scores for every listed game, published as scores.json on the data branch,
+# where Discover reads them. One run for everyone keeps within VNDB's limits on query time.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: scores
+
+jobs:
+  scores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Fetch scores
+        run: dotnet run --project tools/ShioriPatches.Scores -c Release -- "$RUNNER_TEMP/scores.json"
+      - name: Publish
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir data && cd data
+          git init -q -b data
+          cp ../scores.json .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scores.json
+          git commit -q -m "VNDB scores, $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

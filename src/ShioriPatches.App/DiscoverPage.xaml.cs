@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using ShioriPatches.Core;
 
 namespace ShioriPatches.App;
 
@@ -28,6 +29,18 @@ public sealed partial class DiscoverPage : Page
         _args = args;
         Subtitle.Text = $"{Format.Count(args.Games.Count, "game", "games")} in the patch list that you haven't installed";
         Apply();
+        _ = ScoreAsync(args);
+    }
+
+    /// <summary>Adds VNDB's scores once they arrive (published daily; cached for a day).</summary>
+    private async Task ScoreAsync(Args args)
+    {
+        var scores = await AppState.Scores.ScoresAsync();
+        if (scores.Count == 0 || !ReferenceEquals(args, _args)) return;
+        foreach (var game in args.Games)
+            game.Score = scores.TryGetValue(game.AppId, out var score) ? score : null;
+        Credit.Visibility = Visibility.Visible;
+        Apply();
     }
 
     private void Apply()
@@ -35,11 +48,15 @@ public sealed partial class DiscoverPage : Page
         if (_args is null) return;
         var query = Query.Text.Trim();
         IEnumerable<DiscoverTile> games = _args.Games.Where(g => query.Length == 0 || g.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+        var byName = StringComparer.CurrentCultureIgnoreCase;
         games = Sort.SelectedIndex switch
         {
-            1 => games.OrderByDescending(g => g.Patches).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
-            2 => games.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
-            _ => games.OrderByDescending(g => g.Updated, StringComparer.Ordinal).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
+            // VNDB's vote counts and scores; games VNDB doesn't have go last, newest patches first.
+            0 => games.OrderByDescending(g => g.Score?.Votes ?? -1).ThenByDescending(g => g.Updated, StringComparer.Ordinal).ThenBy(g => g.Name, byName),
+            1 => games.OrderByDescending(g => g.Weighted).ThenByDescending(g => g.Updated, StringComparer.Ordinal).ThenBy(g => g.Name, byName),
+            3 => games.OrderByDescending(g => g.Patches).ThenBy(g => g.Name, byName),
+            4 => games.OrderBy(g => g.Name, byName),
+            _ => games.OrderByDescending(g => g.Updated, StringComparer.Ordinal).ThenBy(g => g.Name, byName),
         };
         var list = games.ToList();
         Games.ItemsSource = list;

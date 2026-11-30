@@ -163,7 +163,13 @@ public sealed class DiscoverTile(uint appId, string name, int patches, string up
     public int Patches { get; } = patches;
     /// <summary>The list's date for the game (yyyy-mm-dd), which sorts as text.</summary>
     public string Updated { get; } = updated;
-    public string Counts => Format.Count(Patches, "patch", "patches");
+    /// <summary>VNDB's score, when VNDB has the game.</summary>
+    public VnScore? Score { get; set; }
+    public string Counts => Score is { } s ? $"\u2605 {s.Rating / 10:0.0} \u00b7 {Format.Count(Patches, "patch", "patches")}" : Format.Count(Patches, "patch", "patches");
+    public string? ScoreTip => Score is { } s ? $"{Name}\nVNDB {s.Rating / 10:0.0} from {Format.Count(s.Votes, "vote", "votes")}" : Name;
+
+    /// <summary>The score weighed by how many voted, so a 9.0 from five votes doesn't top a 8.5 from thousands.</summary>
+    public double Weighted => Score is { } s ? (s.Rating * s.Votes + 60 * 100) / (s.Votes + 100.0) : 0;
 
     public Microsoft.UI.Xaml.Media.ImageSource Portrait => field ??= Art.Image(AppId, ArtKind.Portrait, decodeWidth: 300);
 }
