@@ -22,7 +22,37 @@ public sealed partial class SettingsPage : Page
         VersionText.Text = $"Shiori Patches {AppUpdates.Current.ToString(3)}";
         ShowAccount();
         ShowUpdate();
+        _ = ShowCacheAsync();
         _ready = true;
+    }
+
+    // MARK: Storage
+
+    private async Task ShowCacheAsync()
+    {
+        var bytes = await Task.Run(() =>
+        {
+            try
+            {
+                return Directory.Exists(Art.CacheFolder)
+                    ? new DirectoryInfo(Art.CacheFolder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length)
+                    : 0;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
+        });
+        CacheText.Text = $"{bytes / 1048576.0:0.#} MB of images saved from Steam, so they load at once. Clearing them downloads them again as they're shown.";
+        ClearCache.IsEnabled = bytes > 0;
+    }
+
+    private async void OnClearCache(object sender, RoutedEventArgs e)
+    {
+        ClearCache.IsEnabled = false;
+        await Task.Run(() =>
+        {
+            try { Directory.Delete(Art.CacheFolder, recursive: true); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        });
+        await ShowCacheAsync();
     }
 
     // MARK: Steam account

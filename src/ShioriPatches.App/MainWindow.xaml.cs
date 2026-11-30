@@ -47,6 +47,8 @@ public sealed partial class MainWindow : Window
             if (Nav.IsBackEnabled) BackToDiscover();
             e.Handled = Nav.IsBackEnabled;
         };
+        // Hidden: otherwise WinUI shows "Alt+Left" as a tooltip over the sidebar.
+        Nav.KeyboardAcceleratorPlacementMode = Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden;
         Nav.KeyboardAccelerators.Add(back);
         AppState.JobFinished += (appId, _, _) => UpdateCounts(appId);
         ApplyTheme();

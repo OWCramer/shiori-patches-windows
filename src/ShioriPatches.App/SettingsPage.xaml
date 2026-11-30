@@ -56,6 +56,21 @@
                 </StackPanel>
             </Border>
 
+            <TextBlock Text="Storage" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Game artwork" />
+                        <TextBlock x:Name="CacheText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button x:Name="ClearCache" Grid.Column="1" Content="Clear" VerticalAlignment="Center" Click="OnClearCache" />
+                </Grid>
+            </Border>
+
             <TextBlock Text="Theme" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
             <Border Style="{StaticResource Card}">
                 <RadioButtons x:Name="ThemeChoice" SelectionChanged="OnThemeChanged">
